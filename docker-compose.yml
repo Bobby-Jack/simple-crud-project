@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # Service Backend
+  api:
+    build: 
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: technova-api
+    ports:
+      - "5000:5000"
+    environment:
+      - MONGO_URI=mongodb://database:27017/technova_notes
+      - JWT_SECRET=MaCleSecrete123! # À mettre dans un .env en prod
+      - PORT=5000
+    depends_on:
+      - database
+    networks:
+      - technova-network
+
+  # Service Base de données
+  database:
+    image: mongo:latest
+    container_name: technova-db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      # On injecte le script de peuplement dans le dossier d'init de Mongo
+      - ./server/init-db.js:/docker-entrypoint-initdb.d/init-db.js:ro
+    networks:
+      - technova-network
+
+  frontend:
+    build: ./client
+    container_name: technova-ui
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    networks:
+      - technova-network
+
+networks:
+  technova-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
